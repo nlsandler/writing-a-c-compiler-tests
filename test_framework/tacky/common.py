@@ -235,7 +235,10 @@ def is_ret(i: asm.AsmItem) -> bool:
 
 
 def is_mov(i: asm.AsmItem) -> bool:
-    return isinstance(i, asm.Instruction) and i.opcode == Opcode.MOV
+    return (
+        isinstance(i, asm.Instruction) and
+        (i.opcode in (Opcode.MOV, Opcode.MOVS, Opcode.MOVZ))
+    )
 
 
 def is_zero_instr(i: asm.AsmItem) -> bool:
