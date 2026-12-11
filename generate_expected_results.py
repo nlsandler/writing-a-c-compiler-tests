@@ -168,7 +168,7 @@ def main() -> None:
             Path.unlink(exe)
 
     with open("expected_results.json", "w", encoding="utf-8") as f:
-        json.dump(results, f)
+        json.dump(results, f, sort_keys=True, indent=2)
 
 
 if __name__ == "__main__":
