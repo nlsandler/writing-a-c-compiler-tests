@@ -173,6 +173,8 @@ class TestCopyProp(common.TackyOptimizationTest):
     * same_arg_test: make sure we propagate same value as first and second argument to some function
     * redundant_copies_test: make sure we eliminate redundant copies
       (where the source and destination already have the same value)
+    * specific_copies_test: make sure we eliminate redundant copies
+      (scenarios not covered by redundant_copies_test)
     * no_computations_test: make sure that copy propagation, in conjunction with prior
       optimizations, allows us to eliminate all computations (e.g. arithmetic and type conversions)
     """
@@ -301,6 +303,26 @@ class TestCopyProp(common.TackyOptimizationTest):
             ),
         )
 
+    def specific_copies_test(self, expected_copy_operands: List[asm.Operand], program: Path) -> None:
+        """Test that we eliminate redundant copy instructions.
+
+        We use this for test programs where a redundant copy isn't found by `self.redundant_copies_test()`.
+        """
+        parsed_asm = self.run_and_parse(program)
+
+        expected_instr = asm.Instruction(Opcode.MOV, expected_copy_operands)
+        found = (expected_instr in parsed_asm.instructions)
+
+        self.assertTrue(
+            found,
+            msg=common.build_msg(
+                f"Didn't find specific copy instruction: {expected_instr}",
+                bad_instructions=[],
+                full_prog=parsed_asm,
+                program_path=program,
+            )
+        )
+
     def no_computations_test(self, program_path: Path) -> None:
         """Copy propagation and constant folding together should eliminate all computations.
 
@@ -395,6 +417,11 @@ REDUNDANT_COPIES_TESTS = [
     "redundant_union_copy.c",
 ]
 
+# programs we'll validate with specific_copies_test, and their specific copy's operands
+SPECIFIC_COPIES_TESTS: dict[str, List[asm.Operand]] = {
+    "specific_copies.c": [asm.Immediate(123), asm.Memory(disp=["global"], base=Register.IP)],
+}
+
 # programs we'll validate with no_computations_test
 NO_COMPUTATIONS_TESTS = [
     "pointer_arithmetic.c",
@@ -429,6 +456,12 @@ def make_copy_prop_test(program: Path) -> Callable[[TestCopyProp], None]:
 
         def test(self: TestCopyProp) -> None:
             self.redundant_copies_test(program)
+
+    elif program.name in SPECIFIC_COPIES_TESTS:
+        expected_copies = SPECIFIC_COPIES_TESTS[program.name]
+
+        def test(self: TestCopyProp) -> None:
+            self.specific_copies_test(expected_copies, program)
 
     elif program.name in NO_COMPUTATIONS_TESTS:
 
