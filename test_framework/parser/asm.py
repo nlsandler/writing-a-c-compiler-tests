@@ -113,7 +113,7 @@ class Memory:
             return f"{disp_str}({self.base or ''})"
         return f"{disp_str}({self.base or ''}, {self.idx or ''}, {self.scale or ''})"
 
-    def __eq__(self, other) -> bool:
+    def __eq__(self, other: object) -> bool:
         return (
             isinstance(other, Memory) and
             expr_eq(self.disp or [], other.disp or []) and
