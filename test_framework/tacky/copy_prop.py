@@ -418,7 +418,7 @@ REDUNDANT_COPIES_TESTS = [
 ]
 
 # programs we'll validate with specific_copies_test, and their specific copy's operands
-SPECIFIC_COPIES_TESTS = {
+SPECIFIC_COPIES_TESTS: dict[str, List[asm.Operand]] = {
     "specific_copies.c": [asm.Immediate(123), asm.Memory(disp=["global"], base=Register.IP)],
 }
 
