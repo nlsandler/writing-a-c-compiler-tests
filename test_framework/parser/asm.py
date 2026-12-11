@@ -81,6 +81,23 @@ class Operator(Enum):
 Expr = List[Union[int, str, Operator]]
 
 
+def expr_eq(expr1: Expr, expr2: Expr) -> bool:
+    def simplify(in_expr: Expr) -> Expr:
+        out_expr = []
+        i = 0
+        while i < len(in_expr):
+            if (
+                (in_expr[i:i+2] == [Operator.PLUS, 0]) or
+                (in_expr[i:i+2] == [Operator.MINUS, 0])
+            ):
+                i += 2
+            else:
+                out_expr.append(in_expr[i])
+                i += 1
+        return out_expr
+    return simplify(expr1) == simplify(expr2)
+
+
 @dataclass
 class Memory:
     """Memory operands (including RIP-relative, stack, indexed)"""
@@ -92,9 +109,18 @@ class Memory:
 
     def __str__(self) -> str:
         disp_str = "".join(map(str, self.disp or []))
-        if (not self.idx) and self.scale == 1:
+        if (not self.idx) and (self.scale == 1):
             return f"{disp_str}({self.base or ''})"
         return f"{disp_str}({self.base or ''}, {self.idx or ''}, {self.scale or ''})"
+
+    def __eq__(self, other: object) -> bool:
+        return (
+            isinstance(other, Memory) and
+            expr_eq(self.disp or [], other.disp or []) and
+            (self.base == other.base) and
+            (self.idx == other.idx) and
+            (self.scale == other.scale)
+        )
 
 
 # type alias for target of jump or call instruction
